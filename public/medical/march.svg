@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+  <rect width="1200" height="420" fill="#f8fafc"/>
+  <text x="600" y="45" text-anchor="middle" font-family="Arial" font-size="32" font-weight="700" fill="#1f2937">TCCC / MARCH pirmās aprūpes secība</text>
+  <g font-family="Arial" font-size="17" fill="#1f2937">
+    <g transform="translate(35,90)">
+      <circle cx="85" cy="85" r="70" fill="#dc2626"/><text x="85" y="98" text-anchor="middle" font-size="44" fill="white" font-weight="700">M</text>
+      <text x="85" y="180" text-anchor="middle" font-weight="700">Masīva asiņošana</text><text x="85" y="205" text-anchor="middle">apzīmogašana / saspiešana</text>
+    </g>
+    <g transform="translate(230,90)">
+      <circle cx="85" cy="85" r="70" fill="#ea580c"/><text x="85" y="98" text-anchor="middle" font-size="44" fill="white" font-weight="700">A</text>
+      <text x="85" y="180" text-anchor="middle" font-weight="700">Elpošanas ceļš</text><text x="85" y="205" text-anchor="middle">caurlaidība / traumas</text>
+    </g>
+    <g transform="translate(425,90)">
+      <circle cx="85" cy="85" r="70" fill="#ca8a04"/><text x="85" y="98" text-anchor="middle" font-size="44" fill="white" font-weight="700">R</text>
+      <text x="85" y="180" text-anchor="middle" font-weight="700">Elpošana</text><text x="85" y="205" text-anchor="middle">plaušu sasaiste / elpošanas atbalsts</text>
+    </g>
+    <g transform="translate(620,90)">
+      <circle cx="85" cy="85" r="70" fill="#16a34a"/><text x="85" y="98" text-anchor="middle" font-size="44" fill="white" font-weight="700">C</text>
+      <text x="85" y="180" text-anchor="middle" font-weight="700">Circulation</text><text x="85" y="205" text-anchor="middle">šoks / ķīmiska asiņošana</text>
+    </g>
+    <g transform="translate(815,90)">
+      <circle cx="85" cy="85" r="70" fill="#2563eb"/><text x="85" y="98" text-anchor="middle" font-size="44" fill="white" font-weight="700">H</text>
+      <text x="85" y="180" text-anchor="middle" font-weight="700">Hipotermija / galva</text><text x="85" y="205" text-anchor="middle">galvas traumas / hipotermija</text>
+    </g>
+    <g transform="translate(1010,90)">
+      <circle cx="85" cy="85" r="70" fill="#7e22ce"/><text x="85" y="98" text-anchor="middle" font-size="44" fill="white" font-weight="700">EV</text>
+      <text x="85" y="180" text-anchor="middle" font-weight="700">Evakuācija</text><text x="85" y="205" text-anchor="middle">noturēt / dokumentēt</text>
+    </g>
+  </g>
+</svg>

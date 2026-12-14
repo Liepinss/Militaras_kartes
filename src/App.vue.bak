@@ -1,0 +1,267 @@
+<script setup>
+import { ref, onMounted } from 'vue'
+import maplibregl from 'maplibre-gl'
+import { Protocol } from 'pmtiles'
+import { layers, namedFlavor } from '@protomaps/basemaps'
+import {
+  TerraDraw, TerraDrawPointMode, TerraDrawLineStringMode,
+  TerraDrawPolygonMode, TerraDrawSelectMode,
+} from 'terra-draw'
+import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
+import length from '@turf/length'
+import area from '@turf/area'
+import { forward as toMgrs, toPoint as fromMgrs } from 'mgrs'
+
+const STORE_KEY = 'kartes-iezimejumi'
+const TERRAIN_TILE_SIZE = 512 // ja ēnojums izskatās nobīdīts, nomaini uz 256
+
+const regions = [
+  { id: 'latvia',     label: 'Latvija',       bbox: [20.9, 55.6, 28.3, 58.1] },
+  { id: 'denmark',    label: 'Dānija',        bbox: [7.9, 54.5, 15.3, 57.8] },
+  { id: 'germany',    label: 'Vācija',        bbox: [5.8, 47.2, 15.1, 55.1] },
+  { id: 'sweden',     label: 'Zviedrija',     bbox: [10.9, 55.3, 24.2, 69.1] },
+  { id: 'baltic-sea', label: 'Baltijas jūra', bbox: [9.0, 53.5, 30.4, 66.0] },
+]
+const region = ref('latvia')
+const mapUrl = (id) => `pmtiles://${location.origin}/maps/${id}.pmtiles`
+
+const modes = [
+  { id: 'static', label: 'Skatīt' },
+  { id: 'point', label: 'Piespraude' },
+  { id: 'linestring', label: 'Līnija' },
+  { id: 'polygon', label: 'Apgabals' },
+  { id: 'select', label: 'Rediģēt' },
+]
+
+const mapEl = ref(null)
+const mode = ref('static')
+const status = ref('')
+const info = ref('')
+const cursor = ref('')
+const coordFormat = ref('dd')
+const query = ref('')
+const hillshade = ref(false)
+const color = ref('#e11d48')
+const width = ref(4)
+const dashed = ref(false)
+let map, draw, marker
+let lastCursor = null
+
+// ---------- stils (katram objektam savs, saglabājas īpašībās) ----------
+const colorOf = (f) => f.properties.color ?? color.value
+const widthOf = (f) => f.properties.width ?? width.value
+const dashOf = (f) => ((f.properties.dash ?? dashed.value) ? [8, 6] : undefined)
+
+// ---------- koordinātas ----------
+function dms(v, pos, neg) {
+  const h = v >= 0 ? pos : neg
+  v = Math.abs(v)
+  const d = Math.floor(v)
+  const m = Math.floor((v - d) * 60)
+  const s = ((v - d) * 60 - m) * 60
+  return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${h}`
+}
+function formatCoord({ lng, lat }) {
+  try {
+    if (coordFormat.value === 'mgrs') return toMgrs([lng, lat], 5)
+    if (coordFormat.value === 'dms') return `${dms(lat, 'N', 'S')} ${dms(lng, 'E', 'W')}`
+  } catch { return '—' }
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`
+}
+function refreshCursor() {
+  if (lastCursor) cursor.value = formatCoord(lastCursor)
+}
+
+function goTo() {
+  const q = query.value.trim()
+  if (!q) return
+  let ll
+  if (/^[\s\d.,;+-]+$/.test(q)) {
+    const n = q.match(/-?\d+(?:\.\d+)?/g)
+    if (n && n.length >= 2) ll = [Number(n[1]), Number(n[0])] // ievade: platums, garums
+  } else {
+    try { ll = fromMgrs(q.replace(/\s+/g, '').toUpperCase()) } catch { /* nederīgs */ }
+  }
+  if (!ll || Math.abs(ll[1]) > 90 || Math.abs(ll[0]) > 180 || ll.some(Number.isNaN)) {
+    status.value = 'Neatpazītas koordinātas (piem. 56.95, 24.10 vai 35VMF1234567890)'
+    return
+  }
+  status.value = ''
+  marker?.remove()
+  marker = new maplibregl.Marker({ color: '#111' }).setLngLat(ll).addTo(map)
+  map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 11) })
+}
+
+// ---------- mērījumi ----------
+const fmtLen = (km) => (km < 1 ? `${(km * 1000).toFixed(0)} m` : `${km.toFixed(2)} km`)
+const fmtArea = (m2) =>
+  m2 < 1e4 ? `${m2.toFixed(0)} m²` : m2 < 1e6 ? `${(m2 / 1e4).toFixed(2)} ha` : `${(m2 / 1e6).toFixed(2)} km²`
+
+function showInfo(id) {
+  const f = draw.getSnapshot().find((x) => x.id === id)
+  if (!f) { info.value = ''; return }
+  const g = f.geometry
+  const line = (coords) => length({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }, { units: 'kilometers' })
+  if (g.type === 'LineString') info.value = `Garums: ${fmtLen(line(g.coordinates))}`
+  else if (g.type === 'Polygon') info.value = `Laukums: ${fmtArea(area(f))} · Perimetrs: ${fmtLen(line(g.coordinates[0]))}`
+  else info.value = `Punkts: ${formatCoord({ lng: g.coordinates[0], lat: g.coordinates[1] })}`
+}
+
+// ---------- darbības ----------
+const GUIDE_KEYS = ['selectionPoint', 'midPoint', 'closingPoint', 'snappingPoint', 'coordinatePoint', 'currentlyDrawing', 'edited']
+function save() {
+  const real = draw.getSnapshot()
+    .filter((f) => !GUIDE_KEYS.some((k) => f.properties[k]))
+    .map((f) => ({ ...f, properties: { ...f.properties, selected: undefined } }))
+  localStorage.setItem(STORE_KEY, JSON.stringify(real))
+}
+const selectedIds = () => draw.getSnapshot().filter((f) => f.properties.selected).map((f) => f.id)
+
+function setMode(m) { mode.value = m; draw.setMode(m) }
+function removeSelected() {
+  const ids = selectedIds()
+  if (ids.length) { draw.removeFeatures(ids); info.value = ''; save() }
+}
+function clearAll() {
+  if (confirm('Dzēst visus iezīmējumus?')) { draw.clear(); info.value = ''; save() }
+}
+function applyStyle() {
+  selectedIds().forEach((id) =>
+    draw.updateFeatureProperties(id, { color: color.value, width: width.value, dash: dashed.value }))
+  save()
+}
+function setRegion(id) {
+  region.value = id
+  const r = regions.find((r) => r.id === id)
+  map.getSource('protomaps').setUrl(mapUrl(id))
+  map.fitBounds([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { padding: 20 })
+}
+function toggleHillshade() {
+  if (!map.getSource('terrain')) {
+    map.addSource('terrain', {
+      type: 'raster-dem',
+      url: `pmtiles://${location.origin}/maps/terrain.pmtiles`,
+      tileSize: TERRAIN_TILE_SIZE,
+      encoding: 'terrarium',
+    })
+    const before = map.getStyle().layers.find((l) => l.type === 'line')?.id
+    map.addLayer({
+      id: 'hillshade', type: 'hillshade', source: 'terrain',
+      paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#3a3a3a' },
+    }, before)
+  }
+  map.setLayoutProperty('hillshade', 'visibility', hillshade.value ? 'visible' : 'none')
+}
+function exportGeoJSON() {
+  const data = { type: 'FeatureCollection', features: JSON.parse(localStorage.getItem(STORE_KEY) || '[]') }
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/geo+json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'iezimejumi.geojson'
+  a.click()
+}
+async function importGeoJSON(e) {
+  const file = e.target.files[0]
+  if (!file) return
+  try {
+    const data = JSON.parse(await file.text())
+    draw.addFeatures(data.features)
+    save()
+    status.value = `Importēti ${data.features.length} objekti`
+  } catch (err) {
+    status.value = 'Importa kļūda: ' + err.message
+  }
+  e.target.value = ''
+}
+
+onMounted(() => {
+  maplibregl.addProtocol('pmtiles', new Protocol().tile)
+
+  map = new maplibregl.Map({
+    container: mapEl.value,
+    center: [24.6, 56.9],
+    zoom: 7,
+    style: {
+      version: 8,
+      glyphs: `${location.origin}/fonts/{fontstack}/{range}.pbf`,
+      sources: { protomaps: { type: 'vector', url: mapUrl('latvia'), attribution: '© OpenStreetMap' } },
+      layers: layers('protomaps', namedFlavor('light'), { lang: 'en' }),
+    },
+  })
+  map.addControl(new maplibregl.NavigationControl(), 'top-right')
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right')
+  map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right')
+  map.on('mousemove', (e) => { lastCursor = e.lngLat; refreshCursor() })
+
+  map.on('load', () => {
+    const editable = { feature: { draggable: true, coordinates: { midpoints: true, draggable: true, deletable: true } } }
+    draw = new TerraDraw({
+      adapter: new TerraDrawMapLibreGLAdapter({ map, lib: maplibregl }),
+      modes: [
+        new TerraDrawPointMode({ styles: { pointColor: colorOf, pointWidth: (f) => widthOf(f) + 4 } }),
+        new TerraDrawLineStringMode({
+          styles: { lineStringColor: colorOf, lineStringWidth: widthOf, lineStringDash: dashOf },
+        }),
+        new TerraDrawPolygonMode({
+          styles: { fillColor: colorOf, outlineColor: colorOf, outlineWidth: widthOf, fillOpacity: 0.25 },
+        }),
+        new TerraDrawSelectMode({
+          flags: { point: { feature: { draggable: true } }, linestring: editable, polygon: editable },
+        }),
+      ],
+    })
+    draw.start()
+
+    const saved = localStorage.getItem(STORE_KEY)
+    if (saved) { try { draw.addFeatures(JSON.parse(saved)) } catch { /* ignorē */ } }
+
+    draw.on('finish', (id, ctx) => {
+      if (ctx?.action === 'draw') {
+        draw.updateFeatureProperties(id, { color: color.value, width: width.value, dash: dashed.value })
+      }
+      showInfo(id)
+      save()
+    })
+    draw.on('select', (id) => {
+      const f = draw.getSnapshot().find((x) => x.id === id)
+      if (f?.properties.color) { color.value = f.properties.color; width.value = f.properties.width ?? width.value; dashed.value = !!f.properties.dash }
+      showInfo(id)
+    })
+    draw.on('deselect', () => { info.value = '' })
+  })
+})
+</script>
+
+<template>
+  <div id="map" ref="mapEl"></div>
+  <div class="ui">
+    <div class="row">
+      <select :value="region" @change="setRegion($event.target.value)">
+        <option v-for="r in regions" :key="r.id" :value="r.id">{{ r.label }}</option>
+      </select>
+      <button v-for="m in modes" :key="m.id" :class="{ active: mode === m.id }" @click="setMode(m.id)">{{ m.label }}</button>
+      <button @click="removeSelected">Dzēst iezīmēto</button>
+      <button @click="exportGeoJSON">Eksports</button>
+      <label>Imports<input type="file" accept=".geojson,.json" hidden @change="importGeoJSON" /></label>
+      <button @click="clearAll">Notīrīt visu</button>
+    </div>
+    <div class="row">
+      <label>Krāsa <input type="color" v-model="color" @input="applyStyle" /></label>
+      <select v-model.number="width" @change="applyStyle">
+        <option :value="2">Plāna</option><option :value="4">Vidēja</option><option :value="7">Bieza</option>
+      </select>
+      <label><input type="checkbox" v-model="dashed" @change="applyStyle" /> Raustīta</label>
+      <label><input type="checkbox" v-model="hillshade" @change="toggleHillshade" /> Reljefs</label>
+      <select v-model="coordFormat" @change="refreshCursor">
+        <option value="dd">Grādi (DD)</option><option value="dms">Grādi/min/sek</option><option value="mgrs">MGRS</option>
+      </select>
+      <input class="search" v-model="query" placeholder="Koordinātas vai MGRS" @keyup.enter="goTo" />
+      <button @click="goTo">Iet uz</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <div v-if="info"><b>{{ info }}</b></div>
+    <div v-if="status">{{ status }}</div>
+    <div class="mono">{{ cursor }}</div>
+  </div>
+</template>

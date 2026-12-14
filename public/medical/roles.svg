@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <rect width="1200" height="700" fill="#eef2f7"/>
+  <text x="600" y="55" text-anchor="middle" font-family="Arial" font-size="34" font-weight="700" fill="#1f2937">NATO medicīnas atbalsta līmeņi</text>
+  <g font-family="Arial" font-size="18" fill="#1f2937">
+    <g transform="translate(50,105)">
+      <rect width="210" height="500" rx="16" fill="#fff" stroke="#94a3b8"/>
+      <text x="105" y="38" text-anchor="middle" font-size="24" font-weight="700">Role 0</text>
+      <polygon points="105,75 170,112 105,149 40,112" fill="#a7f3d0" stroke="#047857"/>
+      <rect x="72" y="112" width="66" height="90" rx="8" fill="#6ee7b7"/>
+      <circle cx="105" cy="101" r="18" fill="#fde68a" stroke="#92400e"/>
+      <text x="105" y="230" text-anchor="middle" font-weight="700">Pašpalīdzība</text>
+      <text x="105" y="260" text-anchor="middle">biedra palīdzība</text>
+      <text x="105" y="290" text-anchor="middle">traumas vietā</text>
+      <text x="105" y="350" text-anchor="middle" font-size="15" fill="#475569">Neformāls termins</text>
+    </g>
+    <g transform="translate(275,105)">
+      <rect width="210" height="500" rx="16" fill="#fff" stroke="#94a3b8"/>
+      <text x="105" y="38" text-anchor="middle" font-size="24" font-weight="700">Role 1</text>
+      <polygon points="105,75 170,112 105,149 40,112" fill="#bfdbfe" stroke="#1d4ed8"/>
+      <rect x="55" y="115" width="100" height="72" rx="6" fill="#60a5fa"/>
+      <path d="M105 115 v72 M55 151 h100" stroke="#fff" stroke-width="8"/>
+      <text x="105" y="230" text-anchor="middle" font-weight="700">Vienības līmenis</text>
+      <text x="105" y="260" text-anchor="middle">šķirošana</text>
+      <text x="105" y="290" text-anchor="middle">pirmā stabilizācija</text>
+      <text x="105" y="320" text-anchor="middle">evakuācijas sagatavošana</text>
+    </g>
+    <g transform="translate(500,105)">
+      <rect width="210" height="500" rx="16" fill="#fff" stroke="#94a3b8"/>
+      <text x="105" y="38" text-anchor="middle" font-size="24" font-weight="700">Role 2</text>
+      <polygon points="105,75 170,112 105,149 40,112" fill="#ddd6fe" stroke="#6d28d9"/>
+      <rect x="48" y="112" width="114" height="82" rx="6" fill="#8b5cf6"/>
+      <path d="M105 112 v82 M48 153 h114" stroke="#ede9fe" stroke-width="8"/>
+      <text x="105" y="230" text-anchor="middle" font-weight="700">Izvirzītā aprūpe</text>
+      <text x="105" y="260" text-anchor="middle">ķirurģiska iespēja</text>
+      <text x="105" y="290" text-anchor="middle">intensīvā aprūpe</text>
+      <text x="105" y="320" text-anchor="middle">dentālā aprūpe</text>
+    </g>
+    <g transform="translate(725,105)">
+      <rect width="210" height="500" rx="16" fill="#fff" stroke="#94a3b8"/>
+      <text x="105" y="38" text-anchor="middle" font-size="24" font-weight="700">Role 3</text>
+      <polygon points="105,75 170,112 105,149 40,112" fill="#fecaca" stroke="#b91c1c"/>
+      <rect x="42" y="112" width="126" height="82" rx="6" fill="#ef4444"/>
+      <path d="M105 112 v82 M42 153 h126" stroke="#fee2e2" stroke-width="8"/>
+      <text x="105" y="230" text-anchor="middle" font-weight="700">Lauka hospitālis</text>
+      <text x="105" y="260" text-anchor="middle">definitīvāka aprūpe</text>
+      <text x="105" y="290" text-anchor="middle">operāciju bloki</text>
+      <text x="105" y="320" text-anchor="middle">plašāka intensīvā aprūpe</text>
+    </g>
+    <g transform="translate(950,105)">
+      <rect width="200" height="500" rx="16" fill="#fff" stroke="#94a3b8"/>
+      <text x="100" y="38" text-anchor="middle" font-size="24" font-weight="700">Role 4</text>
+      <polygon points="100,75 160,112 100,149 40,112" fill="#fde68a" stroke="#a16207"/>
+      <rect x="46" y="112" width="108" height="82" rx="6" fill="#f59e0b"/>
+      <path d="M100 112 v82 M46 153 h108" stroke="#fffbeb" stroke-width="8"/>
+      <text x="100" y="230" text-anchor="middle" font-weight="700">Mājas valsts</text>
+      <text x="100" y="260" text-anchor="middle">pilna ārstēšana</text>
+      <text x="100" y="290" text-anchor="middle">speciālā aprūpe</text>
+      <text x="100" y="320" text-anchor="middle">reģenerācija</text>
+    </g>
+  </g>
+</svg>
